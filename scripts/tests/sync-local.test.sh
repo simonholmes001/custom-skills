@@ -132,8 +132,10 @@ test_installer_writes_launch_agent() {
   plist="$LAUNCH_AGENTS_DIR/local.custom-skills.sync.plist"
   [ -f "$plist" ] || { fail "plist not written"; return; }
   grep -q "$SKILLS_REPO/scripts/sync-local.sh" "$plist" || fail "plist does not run sync-local.sh"
-  grep -q "<key>StartInterval</key>" "$plist" || fail "plist has no interval"
-  grep -q "<key>RunAtLoad</key>" "$plist" || fail "plist does not run at load"
+  grep -q "<key>StartCalendarInterval</key>" "$plist" || fail "plist has no monthly calendar schedule"
+  grep -A1 "<key>Day</key>" "$plist" | grep -q "<integer>1</integer>" || fail "plist does not run on day 1 of the month"
+  if grep -q "<key>StartInterval</key>" "$plist"; then fail "plist still polls on a fixed interval"; fi
+  if grep -q "<key>RunAtLoad</key>" "$plist"; then fail "plist still runs at every login"; fi
   assert_link "$HOME/.codex/AGENTS.md" "$SKILLS_REPO/global-instructions/AGENTS.md"
   unset LAUNCH_AGENTS_DIR SKIP_LAUNCHCTL
 }

@@ -2,7 +2,7 @@
 "custom-skills": minor
 ---
 
-Add global agent instructions for Codex (`global-instructions/AGENTS.md`) and Claude (`global-instructions/CLAUDE.md`), including the Agent in Chief multi-agent protocol. After a one-time install (`bash scripts/install-local-sync.sh`), the local Codex and Claude setup follows `main` automatically: every 5 minutes and at login it pulls the clone and links the skills and both instruction files.
+Add global agent instructions for Codex (`global-instructions/AGENTS.md`) and Claude (`global-instructions/CLAUDE.md`), including the Agent in Chief multi-agent protocol. After a one-time install (`bash scripts/install-local-sync.sh`), `scripts/sync-local.sh` pulls the clone and links the skills and both instruction files into Codex and Claude. Run it manually after each merge. A LaunchAgent also runs it once a month.
 
 The skills now share the owner's defaults:
 - no Python, except calling the vendor's firmware flash tools;

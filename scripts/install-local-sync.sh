@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # One-time setup per machine: link everything now and install a macOS LaunchAgent
-# that re-runs scripts/sync-local.sh at login and every 5 minutes.
+# that re-runs scripts/sync-local.sh once a month (day 1, 09:00; a missed run happens on next wake).
+# Sync manually at any time, e.g. right after merging a custom-skills PR:
+#   bash ~/Projects/Applications/skills/scripts/sync-local.sh
 #
 # Run from the main clone that ~/.codex/skills points at (not from a worktree):
 #   bash scripts/install-local-sync.sh
@@ -14,7 +16,6 @@ LAUNCH_AGENTS_DIR="${LAUNCH_AGENTS_DIR:-$HOME/Library/LaunchAgents}"
 LABEL="local.custom-skills.sync"
 PLIST="$LAUNCH_AGENTS_DIR/$LABEL.plist"
 LOG_DIR="$HOME/Library/Logs"
-INTERVAL_SECONDS="${SYNC_INTERVAL_SECONDS:-300}"
 
 SKILLS_REPO="$SKILLS_REPO" bash "$(dirname "$0")/sync-local.sh" || echo "Initial sync reported a problem; see output above."
 
@@ -38,10 +39,15 @@ cat > "$PLIST" <<EOF
     <key>PATH</key>
     <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
   </dict>
-  <key>RunAtLoad</key>
-  <true/>
-  <key>StartInterval</key>
-  <integer>$INTERVAL_SECONDS</integer>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Day</key>
+    <integer>1</integer>
+    <key>Hour</key>
+    <integer>9</integer>
+    <key>Minute</key>
+    <integer>0</integer>
+  </dict>
   <key>StandardOutPath</key>
   <string>$LOG_DIR/custom-skills-sync.log</string>
   <key>StandardErrorPath</key>
