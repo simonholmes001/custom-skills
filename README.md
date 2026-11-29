@@ -69,3 +69,12 @@ Contributions are welcome. If you want to add a new skill or improve an existing
 ## License
 
 No root license file is currently defined for this repository. Add a `LICENSE` file before broad redistribution.
+
+## Codex PR Review
+
+Every PR targeting `main` gets a `Codex Review` check (`.github/workflows/codex-pr-review.yaml`, copied from `tinyrobotcompany/Tempo`). It runs when the PR is opened, reopened or marked ready for review, and again on every push.
+
+- It runs on `pull_request_target` from the trusted base commit. PR-head code is never executed, and changes to the workflow only take effect after they merge to `main`.
+- It fails closed when the `OPENAI_API_KEY` secret is missing, the API call fails, the output is incomplete or invalid, the head/base changes during the review, the diff exceeds 120,000 characters (split the PR instead), or there are Critical/High findings.
+- Setup: add the repository secret with `gh secret set OPENAI_API_KEY -R simonholmes001/custom-skills` (it prompts for the value). An optional repository variable, `CODEX_REVIEW_MODEL`, overrides the default `gpt-5.5`.
+- Offline tests: `node --test .github/scripts/*.test.mjs`.
