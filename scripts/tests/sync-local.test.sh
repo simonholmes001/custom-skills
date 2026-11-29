@@ -140,6 +140,59 @@ test_installer_writes_launch_agent() {
   unset LAUNCH_AGENTS_DIR SKIP_LAUNCHCTL
 }
 
+# Codex review finding 1: a failed link must fail the sync and must not be logged as linked.
+test_fails_and_does_not_claim_success_when_a_link_cannot_be_created() {
+  mkdir -p "$HOME/.claude"
+  chmod 500 "$HOME/.claude"
+  local output rc=0
+  output="$(bash "$SYNC" 2>&1)" || rc=$?
+  chmod 700 "$HOME/.claude"
+  [ "$rc" -ne 0 ] || fail "sync exited 0 although ~/.claude was not writable"
+  if printf '%s\n' "$output" | grep -q "linked $HOME/.claude/CLAUDE.md"; then
+    fail "log claims CLAUDE.md was linked although linking failed"
+  fi
+  printf '%s\n' "$output" | grep -q "ERROR" || fail "no ERROR line reported for the failed link"
+}
+
+# Codex review finding 2: the sync owns the ~/.codex/skills link and migrates old installs.
+test_links_codex_skills_directory_to_the_clone() {
+  bash "$SYNC" >/dev/null
+  assert_link "$HOME/.codex/skills" "$SKILLS_REPO"
+}
+
+test_migrates_existing_codex_skills_directory_with_a_backup() {
+  mkdir -p "$HOME/.codex/skills/old-copied-skill"
+  echo "old" > "$HOME/.codex/skills/old-copied-skill/SKILL.md"
+  bash "$SYNC" >/dev/null
+  assert_link "$HOME/.codex/skills" "$SKILLS_REPO"
+  local backup
+  backup="$(find "$HOME/.codex" -maxdepth 1 -name 'skills.backup-*' | head -1)"
+  [ -n "$backup" ] && [ "$(cat "$backup/old-copied-skill/SKILL.md")" = "old" ] \
+    || fail "old ~/.codex/skills directory was not backed up intact"
+}
+
+test_replaces_codex_skills_link_pointing_elsewhere() {
+  mkdir -p "$HOME/.codex"
+  ln -s /somewhere/else "$HOME/.codex/skills"
+  bash "$SYNC" >/dev/null
+  assert_link "$HOME/.codex/skills" "$SKILLS_REPO"
+}
+
+# Codex review finding 3: an unmanaged directory with a repo skill's name is left alone and reported.
+test_leaves_conflicting_skill_directory_in_place_and_reports_it() {
+  mkdir -p "$HOME/.claude/skills/skill-a"
+  echo "mine" > "$HOME/.claude/skills/skill-a/SKILL.md"
+  local output rc=0
+  output="$(bash "$SYNC" 2>&1)" || rc=$?
+  [ -d "$HOME/.claude/skills/skill-a" ] && [ ! -L "$HOME/.claude/skills/skill-a" ] \
+    || fail "conflicting directory was replaced"
+  [ "$(cat "$HOME/.claude/skills/skill-a/SKILL.md")" = "mine" ] || fail "conflicting directory content changed"
+  [ -z "$(find "$HOME/.claude/skills" -maxdepth 1 -name 'skill-a.backup-*')" ] || fail "conflicting directory was moved aside"
+  [ "$rc" -ne 0 ] || fail "conflict was not reported through a non-zero exit"
+  printf '%s\n' "$output" | grep -q "skill-a" || fail "conflict message does not name the skill"
+  assert_link "$HOME/.claude/skills/skill-b" "$SKILLS_REPO/skill-b"
+}
+
 for t in $(declare -F | awk '{print $3}' | grep '^test_'); do run_test "$t"; done
 
 if [ "$tests" -eq 0 ]; then echo "No tests discovered"; exit 1; fi
