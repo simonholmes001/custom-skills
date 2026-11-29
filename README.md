@@ -14,11 +14,24 @@ This repository provides a reusable catalog of custom AI assistant skills.
    git clone https://github.com/simonholmes001/custom-skills.git
    cd custom-skills
    ```
-2. Copy skills into your local skills directory:
+2. Link the clone into Codex and Claude (macOS, once per machine):
    ```bash
-   rsync -a --delete --exclude '.git/' --exclude '__pycache__/' ./ ~/.codex/skills/
+   bash scripts/install-local-sync.sh    # first sync, plus the monthly LaunchAgent
    ```
+   Sync manually right after merging a PR: `bash scripts/sync-local.sh`. As a safety net, the `local.custom-skills.sync` LaunchAgent also runs it once a month (day 1, 09:00; a missed run happens on next wake). Each sync:
+   - fast-forwards the clone to `origin/main`, but only while it is on `main`;
+   - links `~/.codex/skills` to the clone. An existing `~/.codex/skills` directory, such as an old `rsync` copy, is moved to `~/.codex/skills.backup-<timestamp>` first;
+   - links `~/.codex/AGENTS.md` and `~/.claude/CLAUDE.md` to `global-instructions/`, backing up an existing regular file first;
+   - links each skill into `~/.claude/skills/` and prunes links to removed skills. A real directory with the same name as a repo skill is never moved or replaced; it is reported as a conflict.
+
+   The sync exits non-zero and logs an `ERROR` line if any step fails, including a link that could not be created. The LaunchAgent log is at `~/Library/Logs/custom-skills-sync.log`.
 3. Start your assistant runtime and use skills from this catalog.
+
+Do not edit the linked clone directly. Make changes in a worktree **outside** the clone (e.g. `../skills-worktrees/<branch>`) so Codex does not load skills twice, then open a PR.
+
+## Global Agent Instructions
+
+`global-instructions/AGENTS.md` is the owner's engineering operating model for every agent: rules, the skill routing table, TDD, hooks, CI/CD, Codex review, releases, Azure and iOS delivery, and the stack. `global-instructions/CLAUDE.md` imports it for Claude Code and adds Claude-specific notes. Both are linked into place by `scripts/sync-local.sh`. Run `bash scripts/tests/sync-local.test.sh` after changing the sync scripts.
 
 ## How To Use Skills
 
