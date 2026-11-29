@@ -193,6 +193,17 @@ test_leaves_conflicting_skill_directory_in_place_and_reports_it() {
   assert_link "$HOME/.claude/skills/skill-b" "$SKILLS_REPO/skill-b"
 }
 
+# Codex review (second pass): the installer must not hide a failed first sync.
+test_installer_exits_non_zero_when_initial_sync_fails_but_still_installs_agent() {
+  export LAUNCH_AGENTS_DIR="$WORK/LaunchAgents" SKIP_LAUNCHCTL=1
+  mkdir -p "$HOME/.claude/skills/skill-a"   # a conflict makes the first sync fail
+  local rc=0
+  bash "$INSTALL" >/dev/null 2>&1 || rc=$?
+  [ "$rc" -ne 0 ] || fail "installer exited 0 although the initial sync failed"
+  [ -f "$LAUNCH_AGENTS_DIR/local.custom-skills.sync.plist" ] || fail "LaunchAgent not installed after a failed first sync"
+  unset LAUNCH_AGENTS_DIR SKIP_LAUNCHCTL
+}
+
 for t in $(declare -F | awk '{print $3}' | grep '^test_'); do run_test "$t"; done
 
 if [ "$tests" -eq 0 ]; then echo "No tests discovered"; exit 1; fi

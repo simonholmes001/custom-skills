@@ -17,7 +17,10 @@ LABEL="local.custom-skills.sync"
 PLIST="$LAUNCH_AGENTS_DIR/$LABEL.plist"
 LOG_DIR="$HOME/Library/Logs"
 
-SKILLS_REPO="$SKILLS_REPO" bash "$(dirname "$0")/sync-local.sh" || echo "Initial sync reported a problem; see output above."
+# The LaunchAgent is installed even if the first sync fails, but the failure is still
+# reported through the exit code at the end.
+sync_rc=0
+SKILLS_REPO="$SKILLS_REPO" bash "$(dirname "$0")/sync-local.sh" || sync_rc=$?
 
 mkdir -p "$LAUNCH_AGENTS_DIR" "$LOG_DIR"
 cat > "$PLIST" <<EOF
@@ -62,3 +65,7 @@ if [ "${SKIP_LAUNCHCTL:-0}" != "1" ]; then
   echo "LaunchAgent $LABEL loaded; log at $LOG_DIR/custom-skills-sync.log"
 fi
 echo "Installed $PLIST"
+if [ "$sync_rc" -ne 0 ]; then
+  echo "ERROR: initial sync failed (exit $sync_rc); fix the ERROR lines above, then run scripts/sync-local.sh again." >&2
+  exit "$sync_rc"
+fi
