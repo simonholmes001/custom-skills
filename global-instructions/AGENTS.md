@@ -155,6 +155,21 @@ Standard workflows (names must stay stable because rulesets reference them):
 Rules:
 - Expensive jobs (backend, iOS, firmware, infra) are **path-filtered**. Cheap repository checks always run. Path selection is shared between local and hosted checks, and an unclassifiable change selects **conservatively**.
 - Aggregate gates (`CI Required`, `Security Audit Required`) fail unless every selected child succeeded. A cancelled or never-run child is not success. They also run on docs-only changes.
+
+### Required checks and the visible check budget
+
+- **Exactly five required checks**, with these names, enforced on `main` through `.github/required-checks.json` and the ruleset in every repository: `Branch Name`, `PR Title (Conventional Commits)`, `CI Required`, `Security Audit Required`, `Codex Review`. Do not require individual child jobs; the aggregates cover them. A repository where any of the five is not enforced is out of standard.
+- **Visible check budget: at most 8 checks on a typical PR, and never more than 10 on any PR.** The count includes skipped jobs and checks added by third-party apps. Each repository's README lists the checks it expects, so the count can be verified.
+- **Fold work into steps, not jobs:**
+  - Change detection is a step inside the job that uses it, never a separate job.
+  - `Changeset Check`, repository script tests and a component's unit, integration and coverage gate are steps of **one job per component** (e.g. backend, iOS, firmware, infrastructure).
+  - Secret scanning (Gitleaks), dependency audits and action-pin and permission checks are steps of **one** `Security Scan` job.
+  - CodeQL runs as **one** job covering all languages. GitHub also adds a code-scanning summary check when results are uploaded, which counts towards the budget.
+- **One tool per job type.** Use one secret scanner (the repository's own Gitleaks), not an extra app such as GitGuardian alongside it, unless Simon decides otherwise for that repository.
+- **No duplicates:** each check name appears once per head commit. If the same check runs twice (from two triggers or two workflow files), fix the triggers.
+- **Matrices** fan out only when parallel runs are needed to keep the run time reasonable (roughly over 10 minutes). Otherwise the job loops over the targets itself.
+- **Unaffected components** are skipped at step level inside their job where possible, rather than appearing as separate skipped jobs.
+- **Failures stay easy to find:** each step has a clear name, and the aggregate's summary names the failing step. Folding jobs together must never hide which check failed.
 - Pin third-party actions to a full commit SHA with a version comment. Use minimal `permissions:` and scope each secret to the step that needs it.
 - Dependabot: monthly grouped Actions updates, with security updates kept separate.
 - A PR description covers linked issue, user-facing behaviour, implementation summary, tests run (with evidence), risks, screenshots for UI changes, and Azure validation evidence for infra changes.
