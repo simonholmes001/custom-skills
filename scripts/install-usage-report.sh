@@ -49,6 +49,15 @@ elif [ ! -f "$CONFIG" ]; then
   echo "ERROR: no recipient. Run again with --to <address>." >&2
   exit 1
 else
+  if ! "$NODE" -e '
+    const c = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+    const ok = typeof c.to === "string" && c.to.trim() !== ""
+      && Array.isArray(c.repos) && c.repos.every((r) => typeof r === "string");
+    process.exit(ok ? 0 : 1);
+  ' "$CONFIG" 2>/dev/null; then
+    echo "ERROR: $CONFIG is invalid (it needs a recipient \"to\" and a \"repos\" list). Run again with --to <address>." >&2
+    exit 1
+  fi
   chmod 600 "$CONFIG"
   echo "Keeping existing $CONFIG (permissions set to 600)"
 fi

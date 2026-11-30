@@ -85,3 +85,17 @@ test('the command line rejects --config without a path', async () => {
     assert.match(result.stderr, /--config needs a file path/);
   }
 });
+
+test('state and review-cache files are made private again when they already exist', async () => {
+  const { chmodSync, statSync } = await import('node:fs');
+  const { dir, config } = fixture();
+  try {
+    writeFileSync(config.stateFile, '{}');
+    writeFileSync(config.reviewCacheFile, '{}');
+    chmodSync(config.stateFile, 0o644);
+    chmodSync(config.reviewCacheFile, 0o644);
+    await runReport({ config, now, send: true, deps: { gh, sendMail: async () => {} } });
+    assert.equal(statSync(config.stateFile).mode & 0o777, 0o600);
+    assert.equal(statSync(config.reviewCacheFile).mode & 0o777, 0o600);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

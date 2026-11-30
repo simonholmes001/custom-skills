@@ -49,6 +49,16 @@ test_existing_config_is_made_private_again() {
   [ "$(stat -f '%Lp' "$(config)")" = "600" ] || fail "existing config left readable by others"
 }
 
+test_refuses_an_existing_config_that_cannot_send() {
+  mkdir -p "$(dirname "$(config)")"
+  for bad in 'not json' '{"repos":["a/b"]}' '{"to":"","repos":[]}' '{"to":"me@example.invalid","repos":"a/b"}'; do
+    printf '%s' "$bad" > "$(config)"
+    rm -f "$(plist)"
+    if bash "$INSTALL" >/dev/null 2>&1; then fail "accepted invalid existing config: $bad"; fi
+    [ ! -f "$(plist)" ] || fail "LaunchAgent written for invalid config: $bad"
+  done
+}
+
 test_refuses_to_install_without_any_recipient() {
   if bash "$INSTALL" >/dev/null 2>&1; then fail "installed without a recipient"; fi
   [ ! -f "$(plist)" ] || fail "LaunchAgent written without a recipient"
