@@ -91,3 +91,27 @@ Every PR targeting `main` gets a `Codex Review` check (`.github/workflows/codex-
 - It fails closed when the `OPENAI_API_KEY` secret is missing, the API call fails, the output is incomplete or invalid, the head/base changes during the review, the diff exceeds 120,000 characters (split the PR instead), or there are Critical/High findings.
 - Setup: add the repository secret with `gh secret set OPENAI_API_KEY -R simonholmes001/custom-skills` (it prompts for the value). An optional repository variable, `CODEX_REVIEW_MODEL`, overrides the default `gpt-5.5`.
 - Offline tests: `node --test .github/scripts/*.test.mjs`.
+
+## Weekly Usage Report
+
+`tools/usage-report` emails a weekly token and cost report every Monday at 08:00, covering the previous Monday-to-Sunday week. It sends through Apple Mail using the Mac's default Mail account. It reads only local files and GitHub Actions logs:
+
+| Source | Data | Cost shown |
+|---|---|---|
+| Claude Code | `~/.claude/projects/**/*.jsonl`. Each reply is counted once; sub-agent and workflow agents are counted separately | API-equivalent estimate. Not the bill when Claude Code is covered by a plan or seat |
+| Codex CLI | `~/.codex/sessions/**/*.jsonl`. Each response is counted once, plus the latest 7-day plan-limit reading | API-equivalent estimate. Not the bill on a ChatGPT plan |
+| Codex PR reviews | `Codex PR Review` run logs in the configured repositories, read via `gh` | Estimated OpenAI API cost (billed to the API account) |
+
+The report shows the week, the change on the previous week, month to date, and the split by project and model. It also lists warnings, such as runs without usage data or models with no price. Prices come from `tools/usage-report/pricing.json`, which records the official pricing pages and the date they were read. Update that file through a PR when prices change.
+
+Setup (once per Mac):
+```bash
+bash scripts/install-usage-report.sh --to you@example.com   # optional: --repo owner/name (repeatable)
+node tools/usage-report/bin/usage-report.mjs                # preview the report without sending
+node tools/usage-report/bin/usage-report.mjs --send --force # send now (macOS asks once to allow controlling Mail)
+```
+- The recipient lives only in `~/.config/usage-report/config.json` (mode 600), never in this repository.
+- `state.json` stops a week from being emailed twice.
+- `review-cache.json` stores each finished review run's usage, so its log is downloaded only once.
+- The log is at `~/Library/Logs/usage-report.log`.
+- Tests: `node --test tools/usage-report/test/` and `bash scripts/tests/install-usage-report.test.sh`.
