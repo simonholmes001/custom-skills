@@ -75,3 +75,13 @@ test('a config without a recipient is rejected with a setup hint', async () => {
   await assert.rejects(runReport({ config: { repos: [] }, now, send: true, deps: { gh, sendMail: async () => {} } }),
     /no recipient.*install-usage-report\.sh/i);
 });
+
+test('the command line rejects --config without a path', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const bin = new URL('../bin/usage-report.mjs', import.meta.url).pathname;
+  for (const args of [['--config'], ['--config', '--send']]) {
+    const result = spawnSync(process.execPath, [bin, ...args], { encoding: 'utf8' });
+    assert.equal(result.status, 2, `exit code for ${args.join(' ')}`);
+    assert.match(result.stderr, /--config needs a file path/);
+  }
+});

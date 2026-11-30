@@ -67,9 +67,12 @@ export function renderReport({ week, prev, mtd, records, pricing, codexLimit, wa
   const s = { week: summarise(records, week, pricing), prev: summarise(records, prev, pricing), mtd: summarise(records, mtd, pricing) };
   const subject = `Usage report: week of ${fmtDate(week.start)}`;
   const claudeExtra = [`  Main sessions: ${fmtTokens(s.week.claude.byAgent.main)} tokens. Sub-agents and workflow agents: ${fmtTokens(s.week.claude.byAgent.sub)} tokens.`];
-  const codexExtra = codexLimit
-    ? [`  Plan limit (latest reading, ${fmtDate(codexLimit.ts)}): ${codexLimit.usedPercent}% of the ${Math.round(codexLimit.windowMinutes / 1440)}-day limit used.`]
-    : ['  Plan limit: no reading this week.'];
+  const limitText = (l) => `${l.usedPercent}% of the ${Math.round(l.windowMinutes / 1440)}-day limit used`;
+  const codexExtra = !codexLimit
+    ? ['  Plan limit: no reading available.']
+    : codexLimit.ts >= week.start
+      ? [`  Plan limit (latest reading, ${fmtDate(codexLimit.ts)}): ${limitText(codexLimit)}.`]
+      : [`  Plan limit: no reading this week; last reading ${fmtDate(codexLimit.ts)}: ${limitText(codexLimit)}.`];
   const reviewExtra = [`  Reviews run: ${s.week.codexReview.count}`];
   const text = [
     subject,

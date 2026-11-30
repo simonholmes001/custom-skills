@@ -126,3 +126,12 @@ test('entries with no tokens at all (e.g. model "<synthetic>") are left out of t
   assert.deepEqual(s.claude.byModel, []);
   assert.deepEqual(s.claude.unpricedModels, []);
 });
+
+test('a plan-limit reading from before the reported week is labelled as an older reading', () => {
+  const week = { start: new Date(2026, 10, 23), end: new Date(2026, 10, 30) };
+  const base = { week, prev: { start: new Date(2026, 10, 16), end: week.start }, mtd: { start: new Date(2026, 10, 1), end: week.end }, records: [], pricing };
+  const old = renderReport({ ...base, codexLimit: { usedPercent: 40, windowMinutes: 10080, ts: new Date(2026, 10, 10) } }).text;
+  assert.match(old, /no reading this week; last reading 10 Nov 2026: 40% of the 7-day limit used/);
+  const none = renderReport({ ...base, codexLimit: undefined }).text;
+  assert.match(none, /Plan limit: no reading available/);
+});

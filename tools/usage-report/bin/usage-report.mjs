@@ -10,6 +10,10 @@ import { runReport, defaultConfigPath } from '../src/run.mjs';
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
 const configIndex = args.indexOf('--config');
+if (configIndex >= 0 && (!args[configIndex + 1] || args[configIndex + 1].startsWith('-'))) {
+  console.error('usage-report: --config needs a file path');
+  process.exit(2);
+}
 const configPath = configIndex >= 0 ? args[configIndex + 1] : defaultConfigPath();
 
 let config = {};
