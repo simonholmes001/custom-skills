@@ -1,0 +1,3 @@
+# Codex manages its built-in skills here itself (~/.codex/skills is a link to this clone).
+# They are not part of this catalog and must not be tracked.
+.system/
