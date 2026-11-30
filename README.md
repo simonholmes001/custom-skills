@@ -40,7 +40,7 @@ Do not edit the linked clone directly. Make changes in a worktree **outside** th
 - Invoke skills in your assistant by:
   - naming the skill directly (for example `$api-design`), or
   - using a request that clearly matches a skill's described use case.
-- Treat `.system/` content as system-level support skills and assets rather than regular domain skills.
+- `.system/` (if present locally) holds Codex's own built-in skills, which Codex installs and updates itself. It is not part of this catalog and is ignored by git.
 
 ## Assistant Compatibility
 
@@ -55,7 +55,7 @@ Do not edit the linked clone directly. Make changes in a worktree **outside** th
 - `<skill-name>/references/`: supporting standards, templates, and source-backed guidance.
 - `<skill-name>/scripts/`: helper scripts used by some skills.
 - `<skill-name>/assets/`: images or static assets used by some skills.
-- `.system/`: system-level skills and support assets/scripts.
+- `.system/`: not tracked. Codex writes its built-in skills there in the local clone.
 
 ## Contributing and Authoring
 
