@@ -47,22 +47,29 @@ export async function collectReviews(repos, start, end, gh = ghCli, cache = new 
       warnings.push(`${repo}: could not list review runs (${error.message})`);
       continue;
     }
+    if (runs.length >= 1000) warnings.push(`${repo}: ${runs.length} runs listed, the maximum; older runs in the period may be missing`);
     const inWindow = runs.filter((run) => { const ts = new Date(run.createdAt); return ts >= start && ts < end; });
     const usages = await mapLimited(inWindow, 8, async (run) => {
       const key = `${repo}#${run.databaseId}`;
       if (cache.has(key)) return cache.get(key);
-      let usage = null;
-      try { usage = parseReviewLog(await gh(['run', 'view', String(run.databaseId), '-R', repo, '--log'])); } catch { usage = null; }
+      let log;
+      try { log = await gh(['run', 'view', String(run.databaseId), '-R', repo, '--log']); } catch (error) {
+        return { fetchError: error.message }; // not cached: retried on the next report
+      }
+      const usage = parseReviewLog(log);
       if (run.status === undefined || run.status === 'completed') cache.set(key, usage);
       return usage;
     });
     let withoutUsage = 0;
+    const fetchErrors = [];
     inWindow.forEach((run, i) => {
       const usage = usages[i];
+      if (usage?.fetchError) { fetchErrors.push(usage.fetchError); return; }
       if (!usage) { withoutUsage += 1; return; }
       records.push({ source: 'codex-review', id: `${repo}#${run.databaseId}`, ts: new Date(run.createdAt), repo, title: run.displayTitle,
         branch: run.headBranch, model: usage.model, input: usage.input, cacheRead: 0, output: usage.output });
     });
+    if (fetchErrors.length) warnings.push(`${repo}: could not download ${fetchErrors.length} review log(s); they will be retried next time (${fetchErrors[0]})`);
     if (withoutUsage) warnings.push(`${repo}: ${withoutUsage} review run(s) without usage lines (e.g. failed before the API call)`);
   }
   return { records, warnings };

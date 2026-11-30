@@ -41,6 +41,14 @@ test_existing_config_is_kept_when_no_recipient_is_given() {
   grep -q 'kept@example.invalid' "$(config)" || fail "existing config was overwritten"
 }
 
+test_existing_config_is_made_private_again() {
+  mkdir -p "$(dirname "$(config)")"
+  echo '{"to":"kept@example.invalid","repos":[]}' > "$(config)"
+  chmod 644 "$(config)"
+  bash "$INSTALL" >/dev/null
+  [ "$(stat -f '%Lp' "$(config)")" = "600" ] || fail "existing config left readable by others"
+}
+
 test_refuses_to_install_without_any_recipient() {
   if bash "$INSTALL" >/dev/null 2>&1; then fail "installed without a recipient"; fi
   [ ! -f "$(plist)" ] || fail "LaunchAgent written without a recipient"

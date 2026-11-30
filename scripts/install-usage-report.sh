@@ -49,7 +49,8 @@ elif [ ! -f "$CONFIG" ]; then
   echo "ERROR: no recipient. Run again with --to <address>." >&2
   exit 1
 else
-  echo "Keeping existing $CONFIG"
+  chmod 600 "$CONFIG"
+  echo "Keeping existing $CONFIG (permissions set to 600)"
 fi
 
 xml() { local s="$1"; s="${s//&/&amp;}"; s="${s//</&lt;}"; s="${s//>/&gt;}"; printf '%s' "$s"; }

@@ -178,3 +178,29 @@ test('Codex reviews: finished runs are cached so each log is downloaded only onc
   assert.equal(second.records.length, 2);
   assert.deepEqual([...cache.keys()].sort(), ['o/r#21', 'o/r#22']);
 });
+
+test('Codex reviews: a failed log download is reported and retried next time, not cached as "no usage"', async () => {
+  let attempt = 0;
+  const gh = async (args) => {
+    if (args[1] === 'list') return JSON.stringify([{ databaseId: 31, createdAt: '2026-11-25T10:00:00Z', displayTitle: 'a', headBranch: 'a', status: 'completed' }]);
+    attempt += 1;
+    if (attempt === 1) throw new Error('HTTP 502');
+    return reviewLog;
+  };
+  const cache = new Map();
+  const window = [new Date('2026-11-24T00:00:00Z'), new Date('2026-12-01T00:00:00Z')];
+  const first = await collectReviews(['o/r'], ...window, gh, cache);
+  assert.equal(first.records.length, 0);
+  assert.deepEqual(first.warnings, ['o/r: could not download 1 review log(s); they will be retried next time (HTTP 502)']);
+  assert.equal(cache.has('o/r#31'), false);
+  const second = await collectReviews(['o/r'], ...window, gh, cache);
+  assert.equal(second.records.length, 1);
+  assert.deepEqual(second.warnings, []);
+});
+
+test('Codex reviews: hitting the 1,000-run listing limit is reported', async () => {
+  const runs = Array.from({ length: 1000 }, (_, i) => ({ databaseId: i, createdAt: '2026-11-25T10:00:00Z', displayTitle: 't', headBranch: 'b', status: 'completed' }));
+  const gh = async (args) => (args[1] === 'list' ? JSON.stringify(runs) : reviewLog);
+  const { warnings } = await collectReviews(['o/big'], new Date('2026-11-24T00:00:00Z'), new Date('2026-12-01T00:00:00Z'), gh);
+  assert.ok(warnings.includes('o/big: 1000 runs listed, the maximum; older runs in the period may be missing'));
+});
