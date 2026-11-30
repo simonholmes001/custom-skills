@@ -19,33 +19,44 @@ This file is maintained in `simonholmes001/custom-skills` (`global-instructions/
 
 - **No Azure mutations from the session.** Azure MCP and `az` may be used for read-only inspection and diagnostics. Anything that creates, updates or deletes a resource goes through the pipeline after merge, unless Simon approves the exact command.
 - **Committing and pushing:** make commits only within an agreed task on a feature branch in a worktree. Push and open PRs when the task calls for it, never merge, and never start `workflow_dispatch` runs or reruns.
-- **Subagents** follow the AiC protocol below. Each gets its own branch and worktree, and the brief names the skills it must load.
+- **Multi-agent work runs as dynamic workflows** (below), not as hand-managed sub-agents. Small tasks are done directly in the main session. Read-only helper agents that change nothing (e.g. reading a web page or searching the codebase) may still be used without a workflow.
 - **PR descriptions** follow the shared PR expectations (behaviour, implementation, tests run with evidence, risks, linked issue).
 - **Work allocation** (Voxa model, unless the repo says otherwise): Claude typically takes PRD refinement, prompt and eval design, user stories, acceptance criteria and documentation-heavy work. When asked, it can do full implementation under the same TDD and branch rules.
 
 ---
 
-# How the Agent in Chief (AiC) and sub-agents work
+# How Claude runs multi-agent work: dynamic workflows
 
-This replaces §13 of `AGENTS.md` for Claude Code sessions.
+This replaces §13 of `AGENTS.md` for Claude Code sessions. Codex keeps the AiC / sub-agent protocol in `AGENTS.md`. Feature details below come from the Claude Code documentation listed under **Sources**. Re-check them there when the feature changes.
 
 ## Roles
-- **Simon** decides. He approves every message to an agent, every merge, every deployment and every hardware action.
-- **AiC** (the main session) plans the work, writes the briefs, launches the agents, reviews every PR, and drafts every reply.
-- **Sub-agents** each do one assignment in their own branch and worktree, and report back to the AiC only.
+- **Simon** decides. He approves every workflow launch, and every merge, deployment and hardware action.
+- **AiC** (the main session) designs the workflow, launches it only through Claude Code's launch prompt, reviews the result and every PR, and reports.
+- **Workflow agents** each do one bounded step of the script. They never talk to Simon, to each other or to anyone outside.
+
+## When to use a workflow
+- Use one for tasks that split into many similar, independent pieces, or need a repeatable quality loop (adversarial verification, "keep fixing until the tests pass").
+- Do not use one for small tasks, anything needing Simon's decision partway through, or hardware, flashing or eFuse work.
+- Never turn on `/effort ultracode` (session-wide workflows, effort `xhigh`) without Simon's explicit OK.
 
 ## The loop
-1. The AiC writes a brief: goal, owned files, decisions already taken, deliverables. Simon sees it before launch.
-2. The agent works, then ends its turn with a report in the fixed format below.
-3. The AiC shows Simon the report **word for word**, plus the **exact reply** it proposes.
-4. Simon answers "send", "change X" or "don't send". **Nothing reaches an agent without that OK.**
-5. The AiC reviews each PR before telling Simon it is ready. Simon merges; agents and the AiC never do.
+1. **Explain.** Before launching, the AiC tells Simon in plain words: the goal; the phases; for each coding agent its owned files, branch, worktree and skills; the verification phase; the expected number of agents and the model per phase; and whether pushes or PRs are allowed (the delivery checkpoint).
+2. **Approve with the launch prompt.** Claude Code shows the planned phases before every run. Simon checks them, can choose "View raw script" or open it with `Ctrl+G`, then answers "Yes, run it" or "No".
+   - Run workflows only in Manual or accept-edits mode, where the prompt appears every time. Never use Bypass mode for a workflow. In Auto mode the prompt appears only on the first launch.
+   - Never choose "Yes, and don't ask again", and never add a `Workflow` or `Workflow(<name>)` allow rule. Both remove Simon's approval.
+3. **Small slice first.** Run on one directory or a few files, and show Simon the result and the per-agent token counts in `/workflows` before the full run.
+4. **Run.** There is no input mid-run (a run pauses only for permission prompts and usage-limit waits), so every point where Simon must decide becomes the boundary between two workflows. Monitor with `/workflows`: `p` pauses or resumes, `x` stops an agent or the whole run. **Every relaunch needs Simon's fresh approval in the launch prompt, even with an unchanged script.** Resuming a paused run (`p`) continues the approved launch. Relaunching a stopped run starts a new one. If the script changed, the AiC first explains the change, as in step 1.
+5. **Report.** The AiC shows Simon the final output **word for word**: one return-format block per coding agent, plus an integration summary covering what is verified, what is not, and the decisions needed. The AiC reviews each PR before calling it ready. Simon merges; nobody else does.
 
-### In Claude Code terms
-- Launch a sub-agent with the Agent tool only after Simon has seen and approved its brief. The brief contains the common rules below, the project additions for the repo, and the return format.
-- Simon never sees a sub-agent's output directly. Relaying the report word for word (step 3) is the only way he sees it.
-- Follow-ups to a running or finished agent go through `SendMessage`, and only after Simon says "send".
-- Each sub-agent creates its own branch and worktree from the agreed baseline under the repo's `.worktrees/`, following `branch-discipline`.
+## Rules every workflow script must respect
+- **Same engineering rules.** Each `agent()` prompt contains "Rules common to every agent" (below), the repo's project additions and the skills it must load. Approving a launch does not authorise merges, deployments, hardware actions, manual workflow runs or secret access.
+- **Own branch and worktree per coding agent.** The documentation does not say how workflow agents are isolated in git, so each coding agent's prompt tells it to create its own branch and worktree from the agreed baseline, following `branch-discipline`, and to report both.
+- **Test-first in every coding agent:** Red → Green → Refactor, with the failing test run before the fix. The hook, the 80% coverage gate, required checks and the PR diff limit all apply.
+- **Adversarial verification is a required phase.** Independent agents try to disprove each finding or result, and only what survives is reported, marked verified or unverified.
+- **Permissions stay as they are.** Workflow agents use the session's permission rules. Do not widen allow rules or switch to auto mode to avoid prompts during a run. In auto mode, the classifier does not treat the script's `agent()` prompts as requests from Simon. Never pre-approve merges, force-pushes, deployments, `workflow_dispatch` or reruns, Azure writes, flashing/eFuse tools, or reading secrets.
+- **Mind the cost.** The intended size is `medium` (fewer than 10 agents). Before launching, check the actual value (`workflowSizeGuideline` in `~/.claude/settings.json`) and tell Simon if it differs. The setting is advice, not a cap, so a run larger than `medium` must be stated in the plan and approved.
+- **Track token usage.** During a run, watch each agent's token usage in `/workflows`. If a `Large workflow` warning appears (more than 25 agents or over 1.5 million projected tokens) and the approved plan did not expect that size, pause the run (`p`) and ask Simon. In the report, include the per-agent token figures from `/workflows` and, on a subscription plan, the subagent share shown in `/usage` (plan usage breakdown, `d`/`w` for the last 24 hours or 7 days). The documentation gives no dollar cost per workflow. The `/usage` session cost is a list-price estimate intended for API users. Use a smaller model for easy phases. Every push to a PR triggers a paid Codex review, so each agent pushes once, when its work is complete.
+- **Saving.** Save a run (`s` in `/workflows`) only after Simon confirms it did what he wanted. Project workflows (`.claude/workflows/*.js`) are added through a PR like any other change. Personal ones go in `~/.claude/workflows/`.
 
 ## Rules common to every agent (Simon's text, verbatim)
 > You work under the Agent in Chief and Simon's Engineering Operating Model. You are not alone in the codebase. Preserve others' changes and stay within your assigned ownership.
@@ -87,3 +98,12 @@ Cross-component requests: <bullets, or "none">
 Risks and readiness: <bullets; "ready for AiC review" or why not>
 Questions for AiC: <numbered list, or "none">
 ```
+
+## Sources
+
+The dynamic-workflow rules above rely on these pages, as read on 2026-11-29 with Claude Code 2.1.332:
+- [Orchestrate subagents at scale with dynamic workflows (Claude Code Docs)](https://code.claude.com/docs/en/workflows): starting a workflow, the launch prompt and permission modes, no mid-run input, `/workflows` controls, saving, `workflowSizeGuideline`, limits and best practices.
+- [Claude Code settings reference](https://code.claude.com/docs/en/settings-reference): `workflowSizeGuideline`, `disableWorkflows`, `enableWorkflows`, `ultracode`.
+- [Introducing dynamic workflows in Claude Code](https://claude.com/resources/articles/introducing-dynamic-workflows-in-claude-code): feature announcement.
+- [Manage costs effectively (Claude Code Docs)](https://code.claude.com/docs/en/costs): `/usage` (session block, plan usage breakdown with subagent share), status line cost, OpenTelemetry.
+- [Claude Code FAQ](https://support.claude.com/en/articles/12386420-claude-code-faq): plan availability. Its rollout dates may be outdated.
