@@ -37,6 +37,7 @@ export async function runReport({ config, now = new Date(), send = false, force 
   const reviews = await collectReviews(config.repos ?? [], earliest, week.end, gh, cache);
   fs.mkdirSync(path.dirname(cacheFile), { recursive: true });
   fs.writeFileSync(cacheFile, JSON.stringify(Object.fromEntries(cache)), { mode: 0o600 });
+  fs.chmodSync(cacheFile, 0o600); // mode above applies only to newly created files
   const codexLimit = codex.limits.filter((l) => l.ts < week.end).sort((a, b) => a.ts - b.ts).at(-1);
 
   const { subject, text } = renderReport({
@@ -49,5 +50,6 @@ export async function runReport({ config, now = new Date(), send = false, force 
   await sendMail({ to: config.to, subject, body: text });
   fs.mkdirSync(path.dirname(stateFile), { recursive: true });
   fs.writeFileSync(stateFile, JSON.stringify({ lastSentWeek: weekKey }), { mode: 0o600 });
+  fs.chmodSync(stateFile, 0o600);
   return { status: 'sent', subject, week: weekKey };
 }
