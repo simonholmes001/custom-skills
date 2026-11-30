@@ -1,0 +1,49 @@
+{
+  "currency": "USD",
+  "unit": "per million tokens",
+  "retrieved": "2026-11-30",
+  "sources": {
+    "anthropic": "https://platform.claude.com/docs/en/about-claude/pricing",
+    "openai": "https://developers.openai.com/api/docs/pricing"
+  },
+  "notes": [
+    "List prices copied from the vendors' pricing pages on the retrieved date. Re-check them there before relying on the estimates; update this file through a PR.",
+    "The Anthropic page lists models by display name (e.g. 'Claude Opus 5.5'), not by model ID; the IDs below were matched by name.",
+    "Tiers apply per request: the first tier whose maxPromptTokens is at least the request's prompt size is used."
+  ],
+  "models": {
+    "claude-opus-5-5": {
+      "vendor": "anthropic",
+      "tiers": [{ "maxPromptTokens": null, "input": 4, "cacheWrite5m": 5, "cacheWrite1h": 8, "cacheRead": 0.2, "output": 20 }]
+    },
+    "claude-sonnet-5-5": {
+      "vendor": "anthropic",
+      "tiers": [{ "maxPromptTokens": null, "input": 2, "cacheWrite5m": 2.5, "cacheWrite1h": 4, "cacheRead": 0.1, "output": 10 }]
+    },
+    "claude-haiku-5-5": {
+      "vendor": "anthropic",
+      "tiers": [
+        { "maxPromptTokens": 100000, "input": 0.1, "cacheWrite5m": 0.125, "cacheWrite1h": 0.2, "cacheRead": 0.01, "output": 0.5 },
+        { "maxPromptTokens": null, "input": 0.5, "cacheWrite5m": 0.625, "cacheWrite1h": 1, "cacheRead": 0.05, "output": 2.5 }
+      ]
+    },
+    "claude-fable-5-2": {
+      "vendor": "anthropic",
+      "tiers": [{ "maxPromptTokens": null, "input": 8, "cacheWrite5m": 10, "cacheWrite1h": 16, "cacheRead": 0.2, "output": 40 }]
+    },
+    "gpt-5.5": {
+      "vendor": "openai",
+      "tiers": [
+        { "maxPromptTokens": 272000, "input": 5, "cacheRead": 0.5, "output": 30 },
+        { "maxPromptTokens": null, "input": 10, "cacheRead": 1, "output": 45 }
+      ]
+    },
+    "gpt-6-astra": {
+      "vendor": "openai",
+      "tiers": [
+        { "maxPromptTokens": 272000, "input": 10, "cacheRead": 1, "output": 50 },
+        { "maxPromptTokens": null, "input": 20, "cacheRead": 2, "output": 75 }
+      ]
+    }
+  }
+}
