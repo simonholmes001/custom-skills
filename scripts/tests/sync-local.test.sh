@@ -10,6 +10,9 @@ INSTALL="$SCRIPT_DIR/install-local-sync.sh"
 # Hooks export GIT_DIR/GIT_INDEX_FILE; do not leak them into fixture repositories.
 for git_variable in $(git rev-parse --local-env-vars); do unset "$git_variable"; done
 
+mkdir -p "$SCRIPT_DIR/../.artifacts"
+BASE_PATH="$PATH"
+export REAL_GIT="$(command -v git)"
 failures=0
 tests=0
 
@@ -20,8 +23,10 @@ assert_link() { # path expected_target
 }
 
 new_fixture() {
-  WORK="$(mktemp -d)"
+  WORK="$(mktemp -d "$SCRIPT_DIR/../.artifacts/sync-test.XXXXXX")"
+  export PATH="$BASE_PATH"
   export HOME="$WORK/home"
+  export CODEX_HOME="$HOME/.codex" CLAUDE_HOME="$HOME/.claude"
   mkdir -p "$HOME"
   git init -q --bare -b main "$WORK/remote.git"
   git clone -q "$WORK/remote.git" "$WORK/seed" 2>/dev/null
@@ -44,6 +49,7 @@ run_test() {
   tests=$((tests + 1))
   echo "- $1"
   new_fixture
+  mock_sync_commands
   "$1"
   rm -rf "$WORK"
 }
@@ -202,6 +208,68 @@ test_installer_exits_non_zero_when_initial_sync_fails_but_still_installs_agent()
   [ "$rc" -ne 0 ] || fail "installer exited 0 although the initial sync failed"
   [ -f "$LAUNCH_AGENTS_DIR/local.custom-skills.sync.plist" ] || fail "LaunchAgent not installed after a failed first sync"
   unset LAUNCH_AGENTS_DIR SKIP_LAUNCHCTL
+}
+
+
+mock_sync_commands() {
+  mkdir -p "$WORK/bin"
+  export FETCH_COUNT="$WORK/fetch-count" SLEEP_LOG="$WORK/sleep-log" NOTICE_LOG="$WORK/notice-log"
+  echo 0 > "$FETCH_COUNT"
+  : > "$SLEEP_LOG"
+  : > "$NOTICE_LOG"
+  cat > "$WORK/bin/git" <<'SH'
+#!/bin/bash
+case " $* " in
+  *" fetch "*)
+    count=$(cat "$FETCH_COUNT"); count=$((count + 1)); echo "$count" > "$FETCH_COUNT"
+    if [ "$count" -le "$FAIL_FETCHES" ]; then exit 128; fi
+    ;;
+esac
+exec "$REAL_GIT" "$@"
+SH
+  cat > "$WORK/bin/sleep" <<'SH'
+#!/bin/bash
+printf '%s\n' "$*" >> "$SLEEP_LOG"
+SH
+  cat > "$WORK/bin/osascript" <<'SH'
+#!/bin/bash
+printf '%s\n' "$*" >> "$NOTICE_LOG"
+exit "$NOTICE_RC"
+SH
+  chmod +x "$WORK/bin/"*
+  export PATH="$WORK/bin:$BASE_PATH" FAIL_FETCHES=0 NOTICE_RC=0
+}
+
+test_retries_transient_fetch_failure_without_notification() {
+  export FAIL_FETCHES=2
+  local rc=0
+  bash "$SYNC" > "$WORK/output" 2>&1 || rc=$?
+  [ "$rc" -eq 0 ] || fail "transient fetch failure did not recover"
+  [ "$(cat "$FETCH_COUNT")" -eq 3 ] || fail "expected three fetch attempts"
+  [ "$(wc -l < "$SLEEP_LOG" 2>/dev/null || echo 0)" -eq 2 ] || fail "expected two retry delays"
+  [ ! -s "$NOTICE_LOG" ] || fail "successful recovery notified failure"
+}
+
+test_exhausted_fetch_retries_notify_once_and_still_link() {
+  export FAIL_FETCHES=99
+  local rc=0
+  bash "$SYNC" > "$WORK/output" 2>&1 || rc=$?
+  [ "$rc" -ne 0 ] || fail "failed fetch returned success"
+  [ "$(cat "$FETCH_COUNT")" -eq 3 ] || fail "fetch retries were not bounded at three"
+  [ "$(cat "$SLEEP_LOG")" = "$(printf '30\n30')" ] || fail "expected two 30-second delays"
+  [ "$(wc -l < "$NOTICE_LOG" 2>/dev/null || echo 0)" -eq 1 ] || fail "expected one failure notification"
+  assert_link "$HOME/.codex/AGENTS.md" "$SKILLS_REPO/global-instructions/AGENTS.md"
+}
+
+test_notification_failure_preserves_sync_failure_and_logs_warning() {
+  export NOTICE_RC=1
+  mkdir -p "$HOME/.claude/skills/skill-a"
+  local rc=0
+  bash "$SYNC" > "$WORK/output" 2>&1 || rc=$?
+  [ "$rc" -ne 0 ] || fail "notification failure masked sync failure"
+  grep -q 'notification could not be delivered' "$WORK/output" || fail "notification failure was not logged"
+  [ "$(cat "$FETCH_COUNT")" -eq 1 ] || fail "link failure retried fetch"
+  [ ! -s "$SLEEP_LOG" ] || fail "successful fetch slept"
 }
 
 for t in $(declare -F | awk '{print $3}' | grep '^test_'); do run_test "$t"; done

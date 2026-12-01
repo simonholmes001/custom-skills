@@ -24,6 +24,8 @@ This repository provides a reusable catalog of custom AI assistant skills.
    - links `~/.codex/AGENTS.md` and `~/.claude/CLAUDE.md` to `global-instructions/`, backing up an existing regular file first;
    - links each skill into `~/.claude/skills/` and prunes links to removed skills. A real directory with the same name as a repo skill is never moved or replaced; it is reported as a conflict.
 
+   Failed fetches are retried up to three attempts, with 30 seconds between attempts. Git terminal prompts are disabled so unattended runs do not wait for terminal input. Merge conflicts and link errors are not retried. After a failed sync, the script requests a macOS notification; delivery depends on macOS notification settings and Focus mode. If the notification command fails, a warning is logged and the sync still exits non-zero. The monthly schedule and manual command are unchanged.
+
    The sync exits non-zero and logs an `ERROR` line if any step fails, including a link that could not be created. The LaunchAgent log is at `~/Library/Logs/custom-skills-sync.log`.
 3. Start your assistant runtime and use skills from this catalog.
 
