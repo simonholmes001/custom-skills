@@ -23,6 +23,29 @@ status=0
 log() { printf '%s custom-skills-sync: %s\n' "$(date '+%Y-%m-%dT%H:%M:%S')" "$*"; }
 error() { log "ERROR: $*"; status=1; }
 
+# Retry fetch only: merge conflicts and link errors require intervention, not retries.
+fetch_with_retries() {
+  local attempt
+  for attempt in 1 2 3; do
+    if GIT_TERMINAL_PROMPT=0 git -C "$SKILLS_REPO" fetch --quiet --prune origin; then
+      return 0
+    fi
+    if [ "$attempt" -lt 3 ]; then
+      log "fetch attempt $attempt/3 failed; retrying in 30 seconds"
+      sleep 30
+    fi
+  done
+  error "fetch from origin failed after 3 attempts"
+  return 1
+}
+
+notify_failure() {
+  # Static text avoids injecting repository paths or error output into AppleScript.
+  if ! osascript -e 'display notification "Sync failed. Check the sync output or ~/Library/Logs/custom-skills-sync.log, then run sync-local.sh again." with title "Custom skills sync failed"'; then
+    log "WARNING: failure notification could not be delivered; see ERROR lines above"
+  fi
+}
+
 update_clone() {
   local branch
   branch="$(git -C "$SKILLS_REPO" symbolic-ref --quiet --short HEAD 2>/dev/null || echo detached)"
@@ -30,8 +53,7 @@ update_clone() {
     log "clone is on '$branch', not main; skipping update"
     return 0
   fi
-  if ! git -C "$SKILLS_REPO" fetch --quiet --prune origin; then
-    error "fetch from origin failed"
+  if ! fetch_with_retries; then
     return 1
   fi
   if ! git -C "$SKILLS_REPO" merge --quiet --ff-only origin/main; then
@@ -107,4 +129,5 @@ link "$SKILLS_REPO" "$CODEX_HOME_DIR/skills" backup-any
 link "$SKILLS_REPO/global-instructions/AGENTS.md" "$CODEX_HOME_DIR/AGENTS.md" backup-file
 link "$SKILLS_REPO/global-instructions/CLAUDE.md" "$CLAUDE_HOME_DIR/CLAUDE.md" backup-file
 link_claude_skills
+if [ "$status" -ne 0 ]; then notify_failure; fi
 exit "$status"
