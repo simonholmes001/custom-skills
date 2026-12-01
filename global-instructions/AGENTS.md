@@ -236,6 +236,10 @@ Use the repository's **accepted** stack. For new work, default to:
 
 - **Mobile:** Swift / SwiftUI, Fastlane, TestFlight.
 - **Backend:** .NET 10 modular monolith with clean-architecture layers (`Domain`, `Application`, `Infrastructure`, `Api`) on Azure Functions (Flex Consumption). Node/TypeScript Azure Functions are acceptable for small proxies (e.g. `functions/<name>-api`).
+- **Web frontend:** Next.js with TypeScript. The folder is always named `frontend/`.
+  - Create it **only** with the official procedure, https://nextjs.org/docs/app/getting-started/installation: `npx create-next-app@latest frontend --yes` (the recommended defaults: TypeScript, ESLint, Tailwind CSS, App Router, no `src/` directory).
+  - Keep the generated structure exactly as generated. Do not invent, rename or restructure folders.
+  - Add anything else (static export, Vitest, other tooling) only as the official Next.js guide for it describes, and record any departure from these guides in an ADR approved by Simon first.
 - **Cloud:** Azure, Bicep, GitHub Actions + OIDC.
 - **Repository automation:** Node.js 22 standard library (`node --test`) and POSIX shell, with pinned and locked dependencies.
 - **Firmware/hardware:** ESP-IDF (C/C++) on ESP32 / ESP32-P4, CMake host tests with sanitizers, and device validation recorded separately from host tests.
