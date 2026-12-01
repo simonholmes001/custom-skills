@@ -17,6 +17,7 @@ This file is maintained in `simonholmes001/custom-skills` (`global-instructions/
 
 ## Claude-specific behaviour
 
+- **Follow the stack in AGENTS.md §11 exactly.** Never choose a different language, framework, folder name or project layout and record it afterwards: put any departure to Simon as a decision first. A Next.js frontend lives in `frontend/` and is created only with the official procedure (https://nextjs.org/docs/app/getting-started/installation, `npx create-next-app@latest frontend --yes`), with its generated structure kept as generated.
 - **No Azure mutations from the session.** Azure MCP and `az` may be used for read-only inspection and diagnostics. Anything that creates, updates or deletes a resource goes through the pipeline after merge, unless Simon approves the exact command.
 - **Committing and pushing:** make commits only within an agreed task on a feature branch in a worktree. Push and open PRs when the task calls for it, never merge, and never start `workflow_dispatch` runs or reruns.
 - **Multi-agent work runs as dynamic workflows** (below), not as hand-managed sub-agents. Small tasks are done directly in the main session. Read-only helper agents that change nothing (e.g. reading a web page or searching the codebase) may still be used without a workflow.
