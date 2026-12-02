@@ -31,6 +31,33 @@ This repository provides a reusable catalog of custom AI assistant skills.
 
 Do not edit the linked clone directly. Make changes in a worktree **outside** the clone (e.g. `../skills-worktrees/<branch>`) so Codex does not load skills twice, then open a PR.
 
+## Keeping each user's installation up to date
+
+Each user runs Quick Start on their own Mac, from their own clone of this repository. Keep that clone on `main`, with `origin` pointing to `https://github.com/simonholmes001/custom-skills.git`, and keep it free of local edits. Git must be able to fetch without an interactive login. A fork follows its own origin unless the user deliberately configures otherwise.
+
+The default folders are **`~/.codex` and `~/.claude`**, including the leading dots. The installer creates links to the clone, so a successful sync updates the skills available to both assistants. It also installs this repository's global engineering instructions; review them before installing. Existing Codex directories/instruction files are backed up as described above; conflicting real Claude skill directories require manual resolution.
+
+Updates merged on GitHub arrive on each Mac at its next monthly scheduled sync, **not immediately on every GitHub push**. To get an update now, run from that user's clone:
+
+```bash
+bash scripts/sync-local.sh
+readlink "$HOME/.codex/skills"
+readlink "$HOME/.claude/skills/ethical-hacking"
+launchctl print "gui/$(id -u)/local.custom-skills.sync"
+```
+
+Check the sync command's exit status and `~/Library/Logs/custom-skills-sync.log` for failures. Start a fresh assistant session after syncing if the running session still shows the old skill list. Re-run `bash scripts/install-local-sync.sh` if the clone moves, so the scheduled command points to its new location.
+
+For intentionally non-default folders such as `~/codex` and `~/claude`, the manual script accepts overrides:
+
+```bash
+CODEX_HOME="$HOME/codex" CLAUDE_HOME="$HOME/claude" bash scripts/sync-local.sh
+```
+
+The supplied macOS installer **does not persist these two overrides** in its LaunchAgent. Its scheduled runs use the default hidden folders. To schedule custom locations, use a separately configured scheduler that sets both variables on every run; setting them only during installation is insufficient. Configure the assistant itself to use the same locations.
+
+The automatic installer is macOS-specific. On other Unix-like systems, the manual sync script can be scheduled with that system's scheduler using an absolute script path, a working Git installation and the intended home/environment; that setup is not installed or verified by this repository's LaunchAgent installer.
+
 ## Global Agent Instructions
 
 `global-instructions/AGENTS.md` is the owner's engineering operating model for every agent: rules, the skill routing table, TDD, hooks, CI/CD, Codex review, releases, Azure and iOS delivery, and the stack. `global-instructions/CLAUDE.md` imports it for Claude Code and adds Claude-specific notes. Both are linked into place by `scripts/sync-local.sh`. Run `bash scripts/tests/sync-local.test.sh` after changing the sync scripts.
