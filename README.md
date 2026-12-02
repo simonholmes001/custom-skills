@@ -1,9 +1,9 @@
 # Custom Skills
 
-[![Last Commit](https://img.shields.io/github/last-commit/simonholmes001/custom-skills/main)](https://github.com/simonholmes001/custom-skills/commits/main)
-[![Open Issues](https://img.shields.io/github/issues/simonholmes001/custom-skills)](https://github.com/simonholmes001/custom-skills/issues)
-[![Open PRs](https://img.shields.io/github/issues-pr/simonholmes001/custom-skills)](https://github.com/simonholmes001/custom-skills/pulls)
-[![AI Skills](https://img.shields.io/badge/AI-Skills%20Catalog-0A66C2)](https://github.com/simonholmes001/custom-skills)
+[![Last Commit](https://img.shields.io/github/last-commit/tinyrobotcompany/custom-skills/main)](https://github.com/tinyrobotcompany/custom-skills/commits/main)
+[![Open Issues](https://img.shields.io/github/issues/tinyrobotcompany/custom-skills)](https://github.com/tinyrobotcompany/custom-skills/issues)
+[![Open PRs](https://img.shields.io/github/issues-pr/tinyrobotcompany/custom-skills)](https://github.com/tinyrobotcompany/custom-skills/pulls)
+[![AI Skills](https://img.shields.io/badge/AI-Skills%20Catalog-0A66C2)](https://github.com/tinyrobotcompany/custom-skills)
 
 This repository provides a reusable catalog of custom AI assistant skills.
 
@@ -11,7 +11,7 @@ This repository provides a reusable catalog of custom AI assistant skills.
 
 1. Clone this repository:
    ```bash
-   git clone https://github.com/simonholmes001/custom-skills.git
+   git clone https://github.com/tinyrobotcompany/custom-skills.git
    cd custom-skills
    ```
 2. Link the clone into Codex and Claude (macOS, once per machine):
@@ -33,7 +33,7 @@ Do not edit the linked clone directly. Make changes in a worktree **outside** th
 
 ## Keeping each user's installation up to date
 
-Each user runs Quick Start on their own Mac, from their own clone of this repository. Keep that clone on `main`, with `origin` pointing to `https://github.com/simonholmes001/custom-skills.git`, and keep it free of local edits. Git must be able to fetch without an interactive login. A fork follows its own origin unless the user deliberately configures otherwise.
+Each user runs Quick Start on their own Mac, from their own clone of this repository. Keep that clone on `main`, with `origin` pointing to `https://github.com/tinyrobotcompany/custom-skills.git`, and keep it free of local edits. Git must be able to fetch without an interactive login. A fork follows its own origin unless the user deliberately configures otherwise.
 
 The default folders are **`~/.codex` and `~/.claude`**, including the leading dots. The installer creates links to the clone, so a successful sync updates the skills available to both assistants. It also installs this repository's global engineering instructions; review them before installing. Existing Codex directories/instruction files are backed up as described above; conflicting real Claude skill directories require manual resolution.
 
@@ -110,7 +110,7 @@ Contributions are welcome. If you want to add a new skill or improve an existing
 
 ## License
 
-No root license file is currently defined for this repository. Add a `LICENSE` file before broad redistribution.
+Licensed under the [MIT License](LICENSE). Copyright (c) 2026 Tiny Robot Company.
 
 ## Codex PR Review
 
@@ -118,7 +118,7 @@ Every PR targeting `main` gets a `Codex Review` check (`.github/workflows/codex-
 
 - It runs on `pull_request_target` from the trusted base commit. PR-head code is never executed, and changes to the workflow only take effect after they merge to `main`.
 - It fails closed when the `OPENAI_API_KEY` secret is missing, the API call fails, the output is incomplete or invalid, the head/base changes during the review, the diff exceeds 120,000 characters (split the PR instead), or there are Critical/High findings.
-- Setup: add the repository secret with `gh secret set OPENAI_API_KEY -R simonholmes001/custom-skills` (it prompts for the value). An optional repository variable, `CODEX_REVIEW_MODEL`, overrides the default `gpt-5.5`.
+- Setup: add the repository secret with `gh secret set OPENAI_API_KEY -R tinyrobotcompany/custom-skills` (it prompts for the value). An optional repository variable, `CODEX_REVIEW_MODEL`, overrides the default `gpt-5.5`.
 - Offline tests: `node --test .github/scripts/*.test.mjs`.
 
 ## Weekly Usage Report
