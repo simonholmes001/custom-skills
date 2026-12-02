@@ -46,6 +46,10 @@ Updated: 2026-12-02
 - `gdpr-compliance-review` (subdomain: `data-protection`)
 - `eu-ai-act-compliance-review` (subdomain: `artificial-intelligence`)
 
+### security
+
+- `ethical-hacking` (subdomain: `application-security`)
+
 ## Notes
 
 - Metadata is stored in each skill frontmatter under `metadata.category`, `metadata.subdomain`, and `metadata.owner`.
