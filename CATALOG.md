@@ -1,6 +1,6 @@
 # Skills Catalog
 
-Generated: 2026-05-04 12:56:48 CEST
+Updated: 2026-12-02
 
 ## Grouped Skills
 
@@ -40,6 +40,11 @@ Generated: 2026-05-04 12:56:48 CEST
 
 ### general
 - `assurance-engineering` (subdomain: `security-assurance`)
+
+### compliance
+
+- `gdpr-compliance-review` (subdomain: `data-protection`)
+- `eu-ai-act-compliance-review` (subdomain: `artificial-intelligence`)
 
 ## Notes
 
