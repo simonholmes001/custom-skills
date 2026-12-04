@@ -1,0 +1,7 @@
+---
+"custom-skills": minor
+---
+
+Package ethical hacking, GDPR and EU AI Act review skills together as Security and Compliance for Claude Code and Codex. Build a self-contained local plugin and marketplace from the existing skills with `node scripts/build-security-plugin.mjs`; individual skill installations remain available. No account connections or global instruction changes are made by the build.
+
+Add staged-snapshot hooks, shared Node 22 validation, security scanning, strict required-check configuration and changeset-based releases. Validated main pushes prepare an update PR in tinyrobotcompany/plugins. Activation requires PLUGIN_PUBLISH_CLIENT_ID, PLUGIN_PUBLISH_APP_PRIVATE_KEY and REPO_ADMIN_TOKEN; the destination also needs OPENAI_API_KEY. Each marketplace merge still requires the owner's approval.
