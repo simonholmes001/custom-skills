@@ -68,3 +68,10 @@ test('refuses publication when destination main advanced after planning',async()
  }),/advanced/);
  assert.equal(calls.includes('POST'),false);
 });
+
+test('destination Codex catalog preserves the documented required auth timing policy',()=>{
+ const plan=prepareUpdate(files,sha,{});
+ const entry=JSON.parse(plan.files['.agents/plugins/marketplace.json']).plugins[0];
+ assert.deepEqual(entry.policy,{installation:'AVAILABLE',authentication:'ON_INSTALL'});
+ for(const path of Object.keys(plan.files))assert.doesNotMatch(path,/(?:^|\/)(?:\.?mcp\.json|\.app\.json)$/);
+});

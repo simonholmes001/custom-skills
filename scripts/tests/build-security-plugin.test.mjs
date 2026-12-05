@@ -74,3 +74,18 @@ test('missing skill content fails before emitting an installable package', (t) =
   assert.throws(() => buildSecurityPlugin(root), /SKILL.md/);
   assert.equal(existsSync(join(root, '.artifacts')), false);
 });
+
+test('skills-only Codex package includes required auth timing policy without account integrations',t=>{
+ const output=buildSecurityPlugin(fixture(t));
+ const plugin=join(output,'security-and-compliance');
+ const catalog=json(join(output,'.agents/plugins/marketplace.json'));
+ // OpenAI's Marketplace metadata contract requires authentication; this controls
+ // timing for integrations, not whether a skills-only package gains an account.
+ assert.deepEqual(catalog.plugins[0].policy,{installation:'AVAILABLE',authentication:'ON_INSTALL'});
+ assert.equal(catalog.plugins[0].category,'Productivity');
+ for(const path of ['mcp.json','.mcp.json','.app.json'])assert.equal(existsSync(join(plugin,path)),false);
+ for(const path of ['plugin.json','.codex-plugin/plugin.json']){
+  const manifest=json(join(plugin,path));
+  for(const key of ['mcpServers','apps','auth','authentication'])assert.equal(manifest[key],undefined);
+ }
+});
