@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { prepareUpdate, publishUpdate } from '../marketplace-publish.mjs';
+import {securityPackage} from './fixtures/security-package.mjs';
 const sha = 'a'.repeat(40);
-const files = { 'plugin.json': JSON.stringify({name:'security-and-compliance',version:'0.1.0'}), 'skills/example/SKILL.md':'# Example' };
+const files = securityPackage();
 
 test('creates only managed package files, provenance and a release note', () => {
   const plan=prepareUpdate(files,sha,{});
   assert.match(plan.branch,/^chore\/sync-plugins-[a-f0-9]+$/);
-  assert.equal(plan.files['plugins/security-and-compliance/skills/example/SKILL.md'],'# Example');
+  assert.equal(plan.files['plugins/security-and-compliance/skills/ethical-hacking/SKILL.md'],'# ethical-hacking');
   assert.equal(JSON.parse(plan.files['plugins/security-and-compliance/provenance.json']).sourceCommit,sha);
   assert.ok(Object.keys(plan.files).some(p=>p.startsWith('.changeset/')));
 });
@@ -17,7 +18,7 @@ test('identical content produces no update even at a newer source commit', () =>
 });
 test('changed content requires a strictly greater plugin version', () => {
   const first=prepareUpdate(files,sha,{});
-  assert.throws(()=>prepareUpdate({...files,'skills/example/SKILL.md':'changed'},sha,first.files),/version/i);
+  assert.throws(()=>prepareUpdate({...files,'skills/ethical-hacking/SKILL.md':'changed'},sha,first.files),/version/i);
   const next=prepareUpdate({...files,'plugin.json':JSON.stringify({name:'security-and-compliance',version:'0.2.0'})},sha,first.files);
   assert.equal(next.version,'0.2.0');
 });
@@ -74,4 +75,25 @@ test('destination Codex catalog preserves the documented required auth timing po
  const entry=JSON.parse(plan.files['.agents/plugins/marketplace.json']).plugins[0];
  assert.deepEqual(entry.policy,{installation:'AVAILABLE',authentication:'ON_INSTALL'});
  for(const path of Object.keys(plan.files))assert.doesNotMatch(path,/(?:^|\/)(?:\.?mcp\.json|\.app\.json)$/);
+});
+
+test('rejects missing skills, missing references and unexpected skill directories',()=>{
+ for(const path of ['skills/ethical-hacking/SKILL.md','skills/gdpr-compliance-review/SKILL.md','skills/eu-ai-act-compliance-review/SKILL.md','skills/gdpr-compliance-review/references/sources.md']){
+  const incomplete={...files};delete incomplete[path];
+  assert.throws(()=>prepareUpdate(incomplete,sha,{}),/skill|reference/i);
+ }
+ assert.throws(()=>prepareUpdate({...files,'skills/extra/SKILL.md':'# Extra'},sha,{}),/skill/i);
+});
+test('repairs missing and stale catalogs without changing package version or provenance',()=>{
+ const first=prepareUpdate(files,sha,{});
+ for(const path of ['.claude-plugin/marketplace.json','.agents/plugins/marketplace.json']){
+  for(const value of [undefined,JSON.stringify({name:'tinyrobot-plugins',plugins:[]})]){
+   const existing={...first.files};if(value===undefined)delete existing[path];else existing[path]=value;
+   const repair=prepareUpdate(files,'b'.repeat(40),existing);
+   assert.ok(repair);assert.equal(repair.version,'0.1.0');
+   assert.equal(JSON.parse(repair.files[path]).plugins[0].name,'security-and-compliance');
+   assert.equal(repair.files['plugins/security-and-compliance/provenance.json'],undefined);
+   assert.equal(repair.files['plugins/security-and-compliance/plugin.json'],undefined);
+  }
+ }
 });

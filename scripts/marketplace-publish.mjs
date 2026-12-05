@@ -16,28 +16,44 @@ function newer(next, previous) {
   return false;
 }
 
+function validateSkills(files) {
+  const required={
+    'ethical-hacking':['sources','ai-security','attack-coverage'],
+    'eu-ai-act-compliance-review':['sources','assessment','classification','coverage'],
+    'gdpr-compliance-review':['sources','assessment','coverage'],
+  };
+  const names=[...new Set(Object.keys(files).filter(path=>path.startsWith('skills/')).map(path=>path.split('/')[1]))].sort();
+  if(JSON.stringify(names)!==JSON.stringify(Object.keys(required).sort()))throw Error('Package must contain exactly the three supported skills');
+  for(const [skill,references] of Object.entries(required)){
+    const paths=['skills/'+skill+'/SKILL.md',...references.map(name=>'skills/'+skill+'/references/'+name+'.md')];
+    for(const path of paths)if(!files[path]?.trim())throw Error('Missing skill or reference: '+path);
+  }
+}
+
 export function prepareUpdate(packageFiles, sourceCommit, existing) {
   if(!/^[a-f0-9]{40}$/.test(sourceCommit)) throw Error('Invalid source commit');
   for(const path of Object.keys(packageFiles)) if(!allowed.test(path)) throw Error(`Unmanaged package path: ${path}`);
+  validateSkills(packageFiles);
   const manifest=JSON.parse(packageFiles['plugin.json']);
   if(manifest.name!=='security-and-compliance')throw Error('Unexpected plugin identity');
   versionParts(manifest.version);
   const current=Object.fromEntries(Object.entries(existing).filter(([p])=>p.startsWith(packageRoot)&&!p.endsWith('/provenance.json')).map(([p,c])=>[p.slice(packageRoot.length),c]));
   const contentHash=digest(packageFiles);
-  if(Object.keys(current).length && digest(current)===contentHash)return null;
-  if(current['plugin.json']&&!newer(manifest.version,JSON.parse(current['plugin.json']).version))throw Error('Changed plugin content requires a greater version');
-  const files=Object.fromEntries(Object.entries(packageFiles).map(([p,c])=>[packageRoot+p,c]));
+  const unchanged=Object.keys(current).length>0 && digest(current)===contentHash;
+  if(!unchanged&&current['plugin.json']&&!newer(manifest.version,JSON.parse(current['plugin.json']).version))throw Error('Changed plugin content requires a greater version');
+  const files=unchanged?{}:Object.fromEntries(Object.entries(packageFiles).map(([p,c])=>[packageRoot+p,c]));
   // Only delete obsolete files owned by this plugin; leave all other packages alone.
-  for(const path of Object.keys(existing))if(path.startsWith(packageRoot)&&!(path in files))files[path]=null;
-  files[packageRoot+'provenance.json']=json({sourceRepository:'tinyrobotcompany/custom-skills',sourceRepositoryId:1205062519,sourceCommit,contentSha256:contentHash});
+  if(!unchanged)for(const path of Object.keys(existing))if(path.startsWith(packageRoot)&&!(path in files))files[path]=null;
+  if(!unchanged)files[packageRoot+'provenance.json']=json({sourceRepository:'tinyrobotcompany/custom-skills',sourceRepositoryId:1205062519,sourceCommit,contentSha256:contentHash});
   const catalogPaths=['.claude-plugin/marketplace.json','.agents/plugins/marketplace.json'];
   for(const path of catalogPaths){
     const claude=path.startsWith('.claude-plugin');
     const catalog=existing[path]?JSON.parse(existing[path]):{name:'tinyrobot-plugins',...(claude?{owner:{name:'Tiny Robot Company'},description:'Tiny Robot Company plugins for Claude Code and Codex'}:{interface:{displayName:'Tiny Robot Company Plugins'}}),plugins:[]};
     const entry={name:manifest.name,description:manifest.description,...(claude?{source:'./plugins/security-and-compliance'}:{source:{source:'local',path:'./plugins/security-and-compliance'},policy:{installation:'AVAILABLE',authentication:'ON_INSTALL'},category:'Productivity'})};
     catalog.plugins=[...catalog.plugins.filter(p=>p.name!==manifest.name),entry];
-    files[path]=json(catalog);
+    if(existing[path]!==json(catalog))files[path]=json(catalog);
   }
+  if(!Object.keys(files).length)return null;
   files[`.changeset/security-compliance-${sourceCommit.slice(0,12)}.md`]=`---\n"plugins": patch\n---\n\nPublish Security and Compliance ${manifest.version} from custom-skills commit ${sourceCommit}. Includes ethical hacking, GDPR and EU AI Act review skills.\n`;
   return {branch:`chore/sync-plugins-${sourceCommit.slice(0,12)}`,version:manifest.version,sourceCommit,files};
 }
