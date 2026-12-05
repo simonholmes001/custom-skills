@@ -11,9 +11,9 @@ test('security scan removes its private staged-diff file after success, scanner 
  cpSync('scripts/security.sh',join(root,'scripts/security.sh'));
  writeFileSync(join(root,'bin/node'),'#!/bin/sh\ncase "$1" in *security-tools.mjs) printf "%s/bin/scanner\\n" "$PWD";; esac\n',{mode:0o755});
  writeFileSync(join(root,'bin/git'),'#!/bin/sh\nprintf "harmless staged fixture\\n"\nexit "${GIT_TEST_STATUS:-0}"\n',{mode:0o755});
- writeFileSync(join(root,'bin/scanner'),'#!/bin/sh\nif [ "$1" = stdin ]; then cat >/dev/null; exit "${SCAN_TEST_STATUS:-0}"; fi\n',{mode:0o755});
- for(const [scanner,git,expected]of [[0,0,0],[1,0,1],[0,7,7]]){
-  const result=spawnSync('sh',['scripts/security.sh'],{cwd:root,env:{...process.env,PATH:join(root,'bin')+':'+process.env.PATH,SCAN_TEST_STATUS:String(scanner),GIT_TEST_STATUS:String(git)},encoding:'utf8'});
+ writeFileSync(join(root,'bin/scanner'),'#!/bin/sh\nif [ "$1" = stdin ]; then cat >/dev/null; if [ -n "${SIGNAL_TEST:-}" ]; then kill -"$SIGNAL_TEST" "$PPID"; fi; exit "${SCAN_TEST_STATUS:-0}"; fi\n',{mode:0o755});
+ for(const [scanner,git,expected,signal='']of [[0,0,0],[1,0,1],[0,7,7],[0,0,129,'HUP'],[0,0,130,'INT'],[0,0,143,'TERM']]){
+  const result=spawnSync('sh',['scripts/security.sh'],{cwd:root,env:{...process.env,PATH:join(root,'bin')+':'+process.env.PATH,SIGNAL_TEST:signal,SCAN_TEST_STATUS:String(scanner),GIT_TEST_STATUS:String(git)},encoding:'utf8'});
   assert.equal(result.status,expected,result.stderr);
   assert.deepEqual(readdirSync(join(root,'.artifacts')),[],'Raw staged diff must not remain on disk');
  }

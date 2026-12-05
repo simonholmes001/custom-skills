@@ -7,7 +7,10 @@ scanner=$(node scripts/security-tools.mjs)
 mkdir -p .artifacts
 umask 077
 scan_diff=$(mktemp "$PWD/.artifacts/staged-security.XXXXXX")
-trap 'rm -f "$scan_diff"' EXIT HUP INT TERM
+trap 'rm -f "$scan_diff"' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 git diff --cached --no-ext-diff > "$scan_diff"
 "$scanner" stdin --redact < "$scan_diff"
 if [ -f package-lock.json ]; then
